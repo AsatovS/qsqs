@@ -224,7 +224,7 @@ def circuit_height(n_qubits):
 with st.container():
     st.markdown('<div class="section-label">01 / Исходный файл</div>', unsafe_allow_html=True)
     st.caption("Поддерживаются гейты X, Y, Z и H.")
-    uploaded = st.file_uploader("Загрузить схему из QuantumMIREA (JSON)")
+    uploaded = st.file_uploader("Загрузить схему из QuantumMIREA (JSON)", type=["json"])
     with st.expander("Файл не загружается? Вставьте JSON вручную или откройте пример"):
         pasted = st.text_area("JSON схемы", height=160, label_visibility="collapsed",
                               placeholder='{"qubit": 3, "column": 24, "data": [...]}')
