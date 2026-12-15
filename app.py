@@ -83,9 +83,8 @@ code,pre{font-family:'IBM Plex Mono',monospace!important}
 
 st.markdown("""
 <div class="topbar">
-  <div class="brand"><div class="brand-mark">Q</div><div class="brand-name">QUBIT</div></div>
-  <div class="crumbs">Главная страница &nbsp;/&nbsp; <span>Оптимизатор квантовых схем</span></div>
-  <div style="display:flex;gap:10px"><div class="pill">Обратная связь</div><div class="pill on">MIREA · Circuit Analysis</div></div>
+  <div class="brand"><div class="brand-mark">Q</div><div class="brand-name">QUBIT</div>
+  <div style="color:#8190a8;font-size:13px;margin-left:10px">Оптимизатор квантовых схем</div></div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -212,36 +211,14 @@ def circuit_height(n_qubits):
     return HEAD_H + n_qubits * ROW_H + 80
 
 
-def palette_html():
-    def block(label, kind, items):
-        cells = "".join(
-            f'<div class="g {kind}{"" if t in SUPPORTED_GATES else " off"}" title="{"" if t in SUPPORTED_GATES else "Пока не поддерживается"}">{html.escape(t)}</div>'
-            for t in items)
-        return f'<div class="group-label">{label}</div><div class="gates">{cells}</div>'
-    return (
-        '<div class="panel"><div class="panel-title">Панель гейтов</div>'
-        + block("Базовые гейты", "base", ["H", "X", "Y", "Z", "√X", "√Y", "S", "S†", "T", "T†", "I"])
-        + block("Параметрические гейты", "param", ["RX", "RY", "RZ", "U1", "U2", "U3"])
-        + block("Вспомогательные операции", "aux", ["●", "M", "|ψ⟩", "Swap", "···"])
-        + block("Составные гейты", "comp", ["QFT", "QFT†"])
-        + '<div class="palette-note">Оптимизатор работает с гейтами X, Y, Z и H. '
-          'Остальные показаны для справки и пока не поддерживаются.</div></div>'
-    )
-
-
 # ---------- раскладка ----------
-left, right = st.columns([1, 3.3], gap="medium")
-
-with left:
-    st.markdown(palette_html(), unsafe_allow_html=True)
-
-with right:
+with st.container():
     st.markdown('<div class="section-label">01 / Исходный файл</div>', unsafe_allow_html=True)
+    st.caption("Поддерживаются гейты X, Y, Z и H.")
     uploaded = st.file_uploader("Загрузить схему из QuantumMIREA (JSON)", type=["json"])
 
     if uploaded is None:
         st.markdown('<div class="empty">Ожидание файла. Загрузите JSON-схему, чтобы начать анализ.</div>', unsafe_allow_html=True)
-        st.markdown('<div class="status-line"><span>QUBIT · Ready</span><span>Supported gates: X / Y / Z / H</span></div>', unsafe_allow_html=True)
         st.stop()
 
     try:
@@ -330,5 +307,3 @@ with right:
             st.code(result_json, language="json")
             st.download_button("Скачать оптимизированный JSON", data=result_json.encode("utf-8"),
                                file_name="optimized_circuit.json", mime="application/json")
-
-        st.markdown('<div class="status-line"><span>QUBIT · Analysis complete</span><span>Equivalence check: Qiskit</span></div>', unsafe_allow_html=True)
