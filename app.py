@@ -10,6 +10,17 @@ from qiskit.quantum_info import Operator
 st.set_page_config(page_title="QUBIT", page_icon="Q", layout="wide")
 SUPPORTED_GATES = {"X", "Y", "Z", "H"}
 
+
+def _g(title, q, col):
+    return {"title": title, "type": "base", "qubit": q, "column": col}
+
+
+EXAMPLE = {"qubit": 3, "column": 5, "data": [
+    _g("H", 0, 0), _g("H", 0, 1), _g("Z", 0, 2),
+    _g("X", 1, 0), _g("Y", 1, 1), _g("Y", 1, 2), _g("X", 1, 3),
+    _g("Z", 2, 1), _g("Z", 2, 2),
+]}
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -21,10 +32,8 @@ st.markdown("""
 }
 html,body,[class*="css"]{font-family:Inter,sans-serif}
 .stApp{background:linear-gradient(180deg,#1b1544 0px,#0f1530 180px,var(--bg) 420px);color:var(--text)}
-header[data-testid="stHeader"]{background:transparent;height:0}
-[data-testid="stToolbar"]{display:none}
 #MainMenu,footer{visibility:hidden}
-.block-container{max-width:1900px;padding:0 1.2rem 2rem}
+.block-container{max-width:1900px;padding-top:3.5rem;padding-bottom:2rem}
 h1,h2,h3{color:var(--text)!important}
 p,label,li{color:var(--text)}
 hr{border-color:var(--line)}
@@ -32,7 +41,7 @@ code,pre{font-family:'IBM Plex Mono',monospace!important}
 
 /* top bar */
 .topbar{display:flex;align-items:center;justify-content:space-between;height:66px;
-  border-bottom:1px solid var(--line);margin:0 -1.2rem 18px;padding:0 24px;background:rgba(10,20,34,.9)}
+  border-bottom:1px solid var(--line);margin:0 0 18px;padding:0 4px}
 .brand{display:flex;align-items:center;gap:12px}
 .brand-mark{width:34px;height:34px;border:1px solid var(--cyan);border-radius:6px;display:flex;align-items:center;
   justify-content:center;color:var(--cyan);font-weight:800;font-size:18px;background:#0b2030}
@@ -215,26 +224,43 @@ def circuit_height(n_qubits):
 with st.container():
     st.markdown('<div class="section-label">01 / Исходный файл</div>', unsafe_allow_html=True)
     st.caption("Поддерживаются гейты X, Y, Z и H.")
-    uploaded = st.file_uploader("Загрузить схему из QuantumMIREA (JSON)", type=["json"])
+    uploaded = st.file_uploader("Загрузить схему из QuantumMIREA (JSON)")
+    with st.expander("Файл не загружается? Вставьте JSON вручную или откройте пример"):
+        pasted = st.text_area("JSON схемы", height=160, label_visibility="collapsed",
+                              placeholder='{"qubit": 3, "column": 24, "data": [...]}')
+        if st.button("Открыть пример схемы"):
+            st.session_state["use_example"] = True
 
-    if uploaded is None:
+    if uploaded is not None:
+        raw_bytes, source_name = uploaded.getvalue(), uploaded.name
+    elif pasted.strip():
+        raw_bytes, source_name = pasted.encode("utf-8"), "вставленный JSON"
+    elif st.session_state.get("use_example"):
+        raw_bytes, source_name = json.dumps(EXAMPLE).encode("utf-8"), "пример.json"
+    else:
+        raw_bytes, source_name = None, None
+
+    if raw_bytes is None:
         st.markdown('<div class="empty">Ожидание файла. Загрузите JSON-схему, чтобы начать анализ.</div>', unsafe_allow_html=True)
         st.stop()
 
     try:
-        original = json.loads(uploaded.getvalue().decode("utf-8-sig"))
+        original = json.loads(raw_bytes.decode("utf-8-sig"))
         n_qubits, n_columns = validate_json(original)
+    except json.JSONDecodeError:
+        st.error("Ошибка загрузки: это не похоже на JSON. Выгрузите схему из QuantumMIREA в формате JSON.")
+        st.stop()
     except Exception as error:
         st.error(f"Ошибка загрузки: {error}")
         st.stop()
 
     st.markdown(
-        f'<div class="file-info">Файл: <b>{html.escape(uploaded.name)}</b> &nbsp;|&nbsp; Кубитов: <b>{n_qubits}</b>'
+        f'<div class="file-info">Файл: <b>{html.escape(source_name)}</b> &nbsp;|&nbsp; Кубитов: <b>{n_qubits}</b>'
         f' &nbsp;|&nbsp; Столбцов: <b>{n_columns}</b> &nbsp;|&nbsp; Гейтов: <b>{len(original["data"])}</b></div>',
         unsafe_allow_html=True)
 
     # Сбрасываем старый результат при загрузке другого файла.
-    file_key = uploaded.name + str(hash(uploaded.getvalue()))
+    file_key = source_name + str(hash(raw_bytes))
     if st.session_state.get("file_key") != file_key:
         st.session_state.pop("qubit_result", None)
         st.session_state["file_key"] = file_key
